@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "epochwatch"
+version = "0.1.0"
+description = "A terminal dashboard for watching training runs, fed by a JSON Lines event file."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Furkan Kozmaç" }]
+requires-python = ">=3.10"
+dependencies = []
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Homepage = "https://github.com/FurkanKozmac/epochwatch"
+Issues = "https://github.com/FurkanKozmac/epochwatch/issues"
+
+[project.scripts]
+epochwatch = "epochwatch.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,14 @@
+# epochwatch runs.jsonl --config examples/epochwatch.toml
+title = "my project"
+metric = "val_loss"
+mode = "min"          # "min": lower is better, "max": higher is better
+ref = "run1"            # other runs are compared with this one
+accent = "#E8894A"
+
+[runs.run1]
+name = "baseline"
+desc = "default settings"
+
+[runs.run2]
+name = "augmented"
+desc = "with augmentation"
