@@ -58,6 +58,29 @@ class Logger:
         self._file.write(json.dumps(record, default=_plain, ensure_ascii=False) + "\n")
         self._file.flush()
 
+    def session(self, *, model=None, params=None, trainable_params=None, adapter=None, device=None,
+                dtype=None, batch=None, lr=None, dataset=None, notes=None):
+        """What is being trained, shown in the viewer's header. Write it once per file.
+        Everything is optional; `dataset` is the number of examples (or a short text)."""
+        self._write("session", model=model, params=params, trainable_params=trainable_params,
+                    adapter=adapter, device=device, dtype=dtype, batch=batch, lr=lr,
+                    dataset=dataset, notes=notes)
+
+    def session_from_model(self, model, /, **fields):
+        """session() with params and trainable_params counted from a torch module.
+        Fields you pass win over the counted ones."""
+        try:
+            total = trainable = 0
+            for p in model.parameters():
+                size = p.numel()
+                total += size
+                trainable += size if p.requires_grad else 0
+            fields = {"params": total, "trainable_params": trainable, **fields}
+        except Exception:  # never let monitoring break a training run
+            pass
+        fields.setdefault("model", type(model).__name__)
+        self.session(**fields)
+
     def run_start(self, run, epochs=None, steps_per_epoch=None, desc=None, resume=False):
         self._steps.pop(str(run), None)
         self._write("run_start", run, epochs=epochs, steps_per_epoch=steps_per_epoch, desc=desc,

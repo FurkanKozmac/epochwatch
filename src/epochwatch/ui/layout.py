@@ -49,7 +49,8 @@ def _body(v, width, events_n, rows, summary_n, chart_h, room, run_rows=None):
 def frame(v, width, height=None):
     """The whole screen as lines. With a height, the status bar is pinned to the last row."""
     width = min(width, MAX_WIDTH)
-    top = [panels.header(v, width), ""]
+    # the header block needs a medium or wide window that is not too short
+    top = panels.header(v, width, block=width >= 75 and (not height or height >= 20)) + [""]
     foot = panels.status_bar(v, width)
     room = max(1, height - len(top) - len(foot)) if height else None
     if width < 75:

@@ -118,6 +118,7 @@ class Store:
 
     def reset(self):
         self.runs = {}  # in order of first appearance
+        self.session = None  # fields of the latest session event
         self.log = deque(maxlen=200)  # (time, run, kind, text, seen)
 
     def _say(self, when, run, kind, text, seen):
@@ -134,6 +135,9 @@ class Store:
     def _apply(self, e, seen):
         kind, when = e["event"], float(e["time"])
         name = str(e["run"]) if e.get("run") is not None else None
+        if kind == "session":
+            self.session = {k: v for k, v in e.items() if k not in ("event", "time", "run")}
+            return
         if kind == "note":
             self._say(when, name, "note", str(e.get("text", "")), seen)
             return

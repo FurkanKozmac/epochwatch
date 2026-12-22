@@ -42,6 +42,21 @@ an early stop. Without the context manager: `log.run_start`, `log.epoch(run="aug
 `Logger(path, step_every=10)` writes only every 10th `step` call, to keep the file small.
 Every written line is flushed. See `examples/pytorch_loop.py` and `examples/hf_callback.py`.
 
+## Header
+
+Describe the model once per file and the viewer shows a header block with it:
+
+```python
+log.session(model="tiny-transformer", params=124_000_000, trainable_params=1_900_000,
+            adapter="LoRA r8", device="mps", dtype="float16", batch=16, lr=3e-4, dataset=8000)
+# or let it count params and trainable_params from a torch module:
+log.session_from_model(model, device="mps", batch=16)
+```
+
+Every field is optional, and a missing one is left out. `dataset` is the number of examples,
+`notes` is free text. Without a session event, in windows under 75 columns, or under 20 rows,
+the header is a single line. torch is not imported by `Logger`.
+
 ## Hugging Face Trainer
 
 Copy [`examples/hf_callback.py`](examples/hf_callback.py) into your project:
@@ -114,8 +129,8 @@ little to audit. torch is used only if your code already imported it, to read MP
 
 ## Event file
 
-One JSON object per line. Every event has `event` and `time` (unix seconds); all but `note`
-need `run`. Unknown fields are ignored, and so are broken lines.
+One JSON object per line. Every event has `event` and `time` (unix seconds); all but `note` and
+`session` need `run`. Unknown fields are ignored, and so are broken lines.
 
 | `event` | fields (`?` = optional) |
 |---|---|
@@ -125,6 +140,7 @@ need `run`. Unknown fields are ignored, and so are broken lines.
 | `eval` | `epoch` or `step`, `metrics{}` (a validation between epochs) |
 | `run_end` | `status?` (`done`, `early_stop`, `failed`), `reason?` |
 | `note` | `text`, `run?` |
+| `session` | `model?`, `params?`, `trainable_params?`, `adapter?`, `device?`, `dtype?`, `batch?`, `lr?`, `dataset?`, `notes?` |
 
 - `step` counts from the start of the run; `tokens` and `samples` are running totals.
 - Without `duration`, epoch time comes from the timestamps.

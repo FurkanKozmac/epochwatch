@@ -2,6 +2,7 @@
 import dataclasses
 import time
 
+from .. import __version__
 from ..state import ENDED, Store, fmt_epoch, fmt_metric, number
 from ..config import Config
 from ..sysinfo import History
@@ -23,6 +24,7 @@ class View:
     mono: float | None = None  # viewer clock, for the highlight
     title: str = ""
     missing: str = ""          # shown while there is nothing to show
+    file: str = ""             # event file name, for the header
 
     def label(self, run):
         return clean(self.cfg.labels.get(run.name, run.name))
@@ -52,26 +54,91 @@ def hhmm(when, seconds=False):
 
 
 # ---- header ----------------------------------------------------------------------
-def header(v, width):
-    th = v.th
-    busy = any(r.status == "running" for r in v.store.runs.values())
-    left = f" {th(STAR[v.tick % len(STAR) if busy else 0], 'ACCENT')} {th('epochwatch', 'BOLD')}"
-    if v.title:
-        left += th(f" · {clean(v.title)}", "DIM")
+LOGO = ("▌▚    ",   # a falling loss curve on its axes
+        "▌ ▀▄▖ ",
+        "▙▄▄▄▝▀")
+
+
+def _count(n):
+    """240M, 2.9M, 850k."""
+    for size, unit in ((1e9, "B"), (1e6, "M"), (1e3, "k")):
+        if n >= size * 0.9995:
+            x = n / size
+            return (f"{x:.0f}" if x >= 99.95 else f"{x:.1f}".removesuffix(".0")) + unit
+    return f"{n:.0f}"
+
+
+def _rate(x):
+    """3e-4 rather than 0.0003."""
+    if x >= 0.01:
+        return f"{x:g}"
+    mantissa, exponent = f"{x:.1e}".split("e")
+    return f"{mantissa.removesuffix('.0')}e{int(exponent)}"
+
+
+def _text(value):
+    return clean(value).strip() if isinstance(value, (str, int, float)) else ""
+
+
+def model_parts(s):
+    total, trainable = number(s.get("params")), number(s.get("trainable_params"))
+    parts = [_text(s.get("model"))]
+    if total is not None and total > 0:
+        parts.append(f"{_count(total)} params")
+    parts.append(_text(s.get("adapter")))
+    if trainable is not None and trainable >= 0:
+        part = f"{_count(trainable)} trainable"
+        if total is not None and total > 0:
+            share = 100 * trainable / total
+            shown = "<0.1" if 0 < share < 0.05 else f"{share:.1f}".removesuffix(".0")
+            part += f" ({shown}%)"
+        parts.append(part)
+    return [x for x in parts if x]
+
+
+def run_parts(s, file):
+    batch, lr, data = number(s.get("batch")), number(s.get("lr")), number(s.get("dataset"))
+    parts = [_text(s.get("device")), _text(s.get("dtype")).removeprefix("torch."),
+             f"batch {batch:.0f}" if batch is not None else "",
+             f"lr {_rate(lr)}" if lr is not None and lr > 0 else "",
+             clean(file),
+             f"{data:,.0f} examples" if data is not None else _text(s.get("dataset")),
+             _text(s.get("notes"))]
+    return [x for x in parts if x]
+
+
+def header(v, width, block=False):
+    """One line; with `block` and a session event, the logo beside three lines."""
+    th, session = v.th, v.store.session
+    block = block and session is not None
     arrow = "↓" if v.store.mode == "min" else "↑"
+    if block:
+        left = f" {th(LOGO[0], 'ACCENT')}  {th('epochwatch', 'BOLD')} {th('v' + __version__, 'DIM')}"
+        title = "" if v.title == v.file else v.title  # the file is named on the third line
+    else:
+        busy = any(r.status == "running" for r in v.store.runs.values())
+        left = f" {th(STAR[v.tick % len(STAR) if busy else 0], 'ACCENT')} {th('epochwatch', 'BOLD')}"
+        title = v.title
+    if title:
+        left += th(f" · {clean(title)}", "DIM")
     if width >= 75:
         left += th(f" · {clean(v.store.metric)} {arrow}", "DIM")
     fraction, seconds = v.store.overall(v.now)
-    if fraction is None:
-        return fit(left, width)
-    tail = ""
-    if seconds is not None:
-        tail = f"~{int(seconds // 60) + 1} min left"
-    elif fraction >= 1:
-        tail = "done"
-    bw = max(6, min(32, width // 4, width - vlen(left) - len(tail) - 12))
-    right = f"{bar(th, fraction, bw, 'BAR')}  {fraction:4.0%}  {th(tail, 'DIM')} "
-    return fit(spread(left, right, width), width)
+    first = fit(left, width)
+    if fraction is not None:
+        tail = ""
+        if seconds is not None:
+            tail = f"~{int(seconds // 60) + 1} min left"
+        elif fraction >= 1:
+            tail = "done"
+        bw = max(6, min(32, width // 4, width - vlen(left) - len(tail) - 12))
+        right = f"{bar(th, fraction, bw, 'BAR')}  {fraction:4.0%}  {th(tail, 'DIM')} "
+        first = fit(spread(left, right, width), width)
+    if not block:
+        return [first]
+    sep = th(" · ", "FAINT")
+    rows = (sep.join(model_parts(session)), sep.join(th(x, "DIM") for x in run_parts(session, v.file)))
+    return [first] + [fit(f" {th(mark, 'ACCENT')}  {row}", width) for mark, row in zip(LOGO[1:], rows)]
 
 
 # ---- run list --------------------------------------------------------------------

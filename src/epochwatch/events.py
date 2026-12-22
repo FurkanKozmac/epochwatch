@@ -2,7 +2,7 @@
 import json
 import os
 
-KINDS = ("run_start", "epoch", "step", "eval", "run_end", "note")
+KINDS = ("run_start", "epoch", "step", "eval", "run_end", "note", "session")
 
 
 def parse_line(line):
@@ -13,7 +13,7 @@ def parse_line(line):
         return None
     if not isinstance(event, dict) or event.get("event") not in KINDS:
         return None
-    if event["event"] != "note" and not isinstance(event.get("run"), (str, int)):
+    if event["event"] not in ("note", "session") and not isinstance(event.get("run"), (str, int)):
         return None
     when = event.get("time")
     if not isinstance(when, (int, float)) or isinstance(when, bool) or not 0 <= when < 1e11:

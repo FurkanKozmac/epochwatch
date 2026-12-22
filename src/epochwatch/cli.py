@@ -44,6 +44,11 @@ class Files:
         return f"waiting for {', '.join(absent)}" if absent else "waiting for events"
 
 
+def file_label(paths):
+    more = f" +{len(paths) - 1}" if len(paths) > 1 else ""
+    return os.path.basename(paths[0]) + more
+
+
 def follow_files(paths, cfg, theme):
     store = Store(cfg.metric, cfg.mode)
     files = Files(paths, store)
@@ -65,7 +70,7 @@ def follow_files(paths, cfg, theme):
         if samples:
             history.add(samples.pop())
         view = View(store, cfg, theme, history, now=time.time(), mono=mono, title=title,
-                    missing=files.missing())
+                    missing=files.missing(), file=file_label(paths))
         return view, any(r.status == "running" for r in store.runs.values())
 
     return tick
@@ -90,7 +95,8 @@ def follow_demo(cfg, theme, speed=demo.SPEED, skip=0.0):
             when, event = events[state["next"]]
             store.apply(event, None if skip and when <= first else mono)  # skipped part is history
             state["next"] += 1
-        return View(store, cfg, theme, demo.system(now), now=now, mono=mono, title=cfg.title), True
+        return View(store, cfg, theme, demo.system(now), now=now, mono=mono, title=cfg.title,
+                    file=demo.FILE), True
 
     return tick
 
@@ -105,14 +111,15 @@ def snapshot(a, cfg, paths):
         for when, event in events:
             if when <= now:
                 store.apply(event)
-        view = View(store, cfg, theme, demo.system(now), now=now, title=cfg.title)
+        view = View(store, cfg, theme, demo.system(now), now=now, title=cfg.title, file=demo.FILE)
     else:
         files = Files(paths, store)
         files.poll()
         history = sysinfo.History()
         history.add(sysinfo.sample())
         view = View(store, cfg, theme, history, now=time.time(),
-                    title=cfg.title or os.path.basename(paths[0]), missing=files.missing())
+                    title=cfg.title or os.path.basename(paths[0]), missing=files.missing(),
+                    file=file_label(paths))
     width = max(30, a.width or shutil.get_terminal_size((100, 30)).columns)
     return "\n".join(frame(view, width, a.height))
 

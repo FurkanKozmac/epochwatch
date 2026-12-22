@@ -1,4 +1,6 @@
- ✻ epochwatch · demo · val_loss ↓              ━━━━━━━━━━━━━━╺───────   67%  ~20 min left
+ ▌▚      epochwatch v0.1.0 · demo · val_loss ↓   ━━━━━━━━━━━━━╺──────   67%  ~20 min left
+ ▌ ▀▄▖   tiny-transformer · 124M params · LoRA r8 · 1.9M trainable (1.5%)
+ ▙▄▄▄▝▀  mps · float16 · batch 16 · lr 3e-4 · runs.jsonl · 8,000 examples
 
  ● baseline   ━━━━━━━━━━━━━━━━  8/8      1.041  ▇▅▃▂▂▁▁▁      ref      12:07
  ● augmented  ━━━━━━━━━━━━━━━━  6/8      0.970  ▇▄▂▁▁▂     −0.071       9:15

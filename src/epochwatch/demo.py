@@ -6,6 +6,9 @@ from .sysinfo import History
 
 BASE = time.mktime((2026, 1, 15, 22, 0, 0, 0, 0, -1))  # local, so clock times look the same anywhere
 SPE, BATCH_TOKENS, EPOCH_SECONDS = 500, 512, 92
+FILE = "runs.jsonl"  # the header names a file, as a real session would
+SESSION = dict(model="tiny-transformer", params=124_000_000, trainable_params=1_900_000,
+               adapter="LoRA r8", device="mps", dtype="float16", batch=16, lr=3e-4, dataset=8000)
 SPEED = 36  # simulated seconds per real second: one tour takes about 100 s
 
 # run, description, val_loss per epoch, planned epochs, lr
@@ -31,6 +34,7 @@ def timeline():
             event["run"] = run
         events.append((event["time"], event))
 
+    add("session", None, **SESSION)
     for name, desc, _, epochs, _ in RUNS:
         add("run_start", name, planned=True, epochs=epochs, desc=desc)
     for name, desc, losses, epochs, lr in RUNS:
